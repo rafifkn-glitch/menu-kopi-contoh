@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menu</title>
+<style>
+:root{--bg:#eef1ea;--surf:#fbfcf8;--ink:#14201a;--mute:#5d6b62;--acc:#1f5c46;--on:#fff;--line:#d5dbd0}
+@media(prefers-color-scheme:dark){:root{--bg:#101a15;--surf:#17241d;--ink:#e8efe9;--mute:#9bab9f;--acc:#6fcf9f;--on:#0c1a13;--line:#26382d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:96px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px 18px 14px}
+h1,h2{font-family:Georgia,"Times New Roman",serif;margin:0}
+h1{font-size:26px;line-height:1.1}
+.tag{color:var(--mute);font-size:14px;margin-top:4px}
+.meja{flex:none;width:64px;height:64px;border-radius:50%;background:var(--acc);color:var(--on);display:grid;place-items:center;text-align:center;font-family:Georgia,serif;font-size:28px;line-height:1}
+.meja small{display:block;font:12px system-ui,sans-serif;margin-bottom:2px}
+select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surf);color:var(--ink)}
+nav{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
+nav button{flex:none;border:0;background:none;color:var(--mute);padding:6px 12px;font:inherit;border-radius:999px;cursor:pointer}
+nav button.on{background:var(--acc);color:var(--on)}
+main{padding:0 18px;max-width:640px;margin:0 auto}
+section{scroll-margin-top:52px}
+h2{font-size:21px;margin:24px 0 4px}
+.item{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.info{flex:1;min-width:0}
+.nm{font-weight:600}
+.ds{color:var(--mute);font-size:14px}
+.pr{margin-top:2px;font-variant-numeric:tabular-nums}
+.btn{border:0;background:var(--acc);color:var(--on);border-radius:10px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn:focus-visible,nav button:focus-visible,.qty button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.qty{display:flex;align-items:center;gap:10px}
+.qty button{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--acc);background:none;color:var(--acc);font-size:20px;line-height:1;cursor:pointer}
+#bar{position:fixed;left:14px;right:14px;bottom:14px;display:none;max-width:612px;margin:0 auto}
+#bar .btn{width:100%;padding:15px 18px;display:flex;justify-content:space-between;font-size:16px}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:10}
+#sheet .in{background:var(--bg);width:100%;max-width:640px;margin:0 auto;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+textarea{width:100%;margin:14px 0 6px;border-radius:10px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font:inherit;padding:10px}
+.tot{display:flex;justify-content:space-between;font-weight:700;font-size:19px;margin:10px 0 14px}
+.ghost{background:none;border:0;color:var(--mute);font:inherit;cursor:pointer;padding:4px 0}
+.ok{text-align:center;padding:18px 4px}
+.ok h2{margin:6px 0 8px}
+.opts{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 4px}.opts label{font-size:13px;color:var(--mute)}.opts select{font-size:14px;padding:4px 6px}
+.note{color:var(--mute);font-size:14px;margin:10px 0 16px}
+</style>
+</head>
+<body>
+<header id="head"></header>
+<nav id="nav"></nav>
+<main id="menu"></main>
+<div id="bar"><button class="btn" id="open"></button></div>
+<div id="sheet"><div class="in" id="sin"></div></div>
+
+<script>
+/* ===== Bagian yang diganti per kafe ===== */
+const CONFIG = { name: "Kopi Contoh", tagline: "Pesan dari meja, tanpa antre", tables: 12 };
+const MENU = [
+  { cat: "Minuman Dingin", drink: "ice", items: [
+    { id: "d1", name: "Kopi Susu Gula Aren", desc: "Espresso, susu segar, gula aren", price: 22000 },
+    { id: "d2", name: "Americano", desc: "Espresso dengan air dan es", price: 18000 },
+    { id: "d3", name: "Cappuccino", desc: "Espresso dengan susu dingin dan es", price: 24000 },
+    { id: "d4", name: "Matcha Latte", desc: "Matcha dengan susu dan es", price: 25000 },
+    { id: "d5", name: "Coklat", desc: "Coklat pekat dengan susu dingin", price: 23000 },
+    { id: "d6", name: "Lemon Tea", desc: "Teh seduh dengan perasan lemon dan es", price: 15000 }
+  ]},
+  { cat: "Minuman Panas", drink: "hot", items: [
+    { id: "p1", name: "Hot Americano", desc: "Espresso dengan air panas", price: 18000 },
+    { id: "p2", name: "Hot Cappuccino", desc: "Espresso dengan susu dan busa lembut", price: 24000 },
+    { id: "p3", name: "V60 Manual Brew", desc: "Biji pilihan barista, seduh tangan", price: 28000 },
+    { id: "p4", name: "Hot Matcha Latte", desc: "Matcha dengan susu panas", price: 25000 },
+    { id: "p5", name: "Hot Chocolate", desc: "Coklat pekat dengan susu panas", price: 23000 },
+    { id: "p6", name: "Hot Tea", desc: "Teh seduh hangat", price: 12000 }
+  ]},
+  { cat: "Makanan", items: [
+    { id: "m1", name: "Nasi Goreng Kampung", desc: "Telur, ayam suwir, kerupuk", price: 30000 },
+    { id: "m2", name: "Mie Goreng Spesial", desc: "Mie, sayur, telur mata sapi", price: 28000 },
+    { id: "m3", name: "Roti Bakar Coklat Keju", desc: "Roti tebal, coklat, keju parut", price: 20000 }
+  ]},
+  { cat: "Camilan", items: [
+    { id: "c1", name: "Kentang Goreng", desc: "Dengan saus sambal dan mayones", price: 18000 },
+    { id: "c2", name: "Pisang Goreng", desc: "Pisang kepok, taburan keju", price: 16000 }
+  ]}
+];
+/* ======================================== */
+
+const $ = s => document.querySelector(s);
+const rp = n => "Rp" + n.toLocaleString("id-ID");
+const all = {};
+MENU.forEach(c => c.items.forEach(i => { i.drink = c.drink || null; all[i.id] = i; }));
+const ICE = ["Normal", "Less ice"], SUGAR = ["Normal", "Less sugar"];
+const cart = {}, sel = {};
+let meja = parseInt(new URLSearchParams(location.search).get("meja"), 10);
+if (!(meja >= 1 && meja <= CONFIG.tables)) meja = null;
+document.title = "Menu " + CONFIG.name;
+
+function head() {
+  let right;
+  if (meja) right = '<div class="meja"><div><small>Meja</small>' + meja + '</div></div>';
+  else {
+    let o = '<option value="">Pilih</option>';
+    for (let i = 1; i <= CONFIG.tables; i++) o += '<option>' + i + '</option>';
+    right = '<label>Meja <select id="ms">' + o + '</select></label>';
+  }
+  $("#head").innerHTML = '<div><h1>' + CONFIG.name + '</h1><div class="tag">' + CONFIG.tagline + '</div></div>' + right;
+  const ms = $("#ms");
+  if (ms) ms.onchange = () => { meja = parseInt(ms.value, 10) || null; head(); };
+}
+
+function pick(id) { return sel[id] || (sel[id] = { ice: ICE[0], sugar: SUGAR[0] }); }
+function lineKey(id) { const p = pick(id); const d = all[id].drink; return d === "ice" ? id + "|" + p.ice + "|" + p.sugar : d === "hot" ? id + "|" + p.sugar : id; }
+function qtyOf(id) { let n = 0; for (const k in cart) if (cart[k].id === id) n += cart[k].qty; return n; }
+
+function opts(id) {
+  const p = pick(id);
+  const mk = (key, label, list) => '<label>' + label + ' <select data-o="' + key + '" data-id="' + id + '">' +
+    list.map(v => '<option' + (v === p[key] ? ' selected' : '') + '>' + v + '</option>').join("") + '</select></label>';
+  return '<div class="opts">' + (all[id].drink === "ice" ? mk("ice", "Es", ICE) : '') + mk("sugar", "Gula", SUGAR) + '</div>';
+}
+
+function ctl(id) {
+  const q = qtyOf(id);
+  if (all[id].drink || !q) return '<button class="btn" data-a="add" data-id="' + id + '">Tambah' + (q ? ' (' + q + ')' : '') + '</button>';
+  return '<div class="qty"><button aria-label="Kurangi" data-a="dec" data-key="' + id + '">&minus;</button><b>' + q +
+    '</b><button aria-label="Tambah" data-a="inc" data-key="' + id + '">+</button></div>';
+}
+
+function build() {
+  $("#nav").innerHTML = MENU.map((c, i) => '<button data-go="' + i + '"' + (i ? '' : ' class="on"') + '>' + c.cat + '</button>').join("");
+  $("#menu").innerHTML = MENU.map((c, i) => '<section id="c' + i + '"><h2>' + c.cat + '</h2>' +
+    c.items.map(it => '<div class="item"><div class="info"><div class="nm">' + it.name + '</div><div class="ds">' + it.desc + '</div>' +
+      (it.drink ? opts(it.id) : '') + '<div class="pr">' + rp(it.price) + '</div></div><div data-ctl="' + it.id + '">' + ctl(it.id) + '</div></div>').join("") +
+    '</section>').join("");
+}
+
+function totals() {
+  let n = 0, t = 0;
+  for (const k in cart) { n += cart[k].qty; t += cart[k].qty * all[cart[k].id].price; }
+  return { n, t };
+}
+
+function refresh() {
+  const { n, t } = totals();
+  $("#bar").style.display = n ? "block" : "none";
+  $("#open").innerHTML = '<span>' + n + ' item &middot; Lihat pesanan</span><span>' + rp(t) + '</span>';
+}
+
+function upd(id) {
+  const el = document.querySelector('[data-ctl="' + id + '"]');
+  if (el) el.innerHTML = ctl(id);
+  refresh();
+  if ($("#sheet").style.display === "flex") sheet();
+}
+
+function add(id) {
+  const k = lineKey(id), p = pick(id);
+  (cart[k] = cart[k] || { id, ice: all[id].drink === "ice" ? p.ice : null, sugar: p.sugar, qty: 0 }).qty++;
+  upd(id);
+}
+
+function change(key, d) {
+  const l = cart[key]; if (!l) return;
+  l.qty += d;
+  if (l.qty <= 0) delete cart[key];
+  upd(l.id);
+}
+
+function sheet() {
+  const { n, t } = totals();
+  if (!n) { $("#sheet").style.display = "none"; return; }
+  const note = $("#note") ? $("#note").value : "";
+  $("#sin").innerHTML = '<h2>Pesanan kamu' + (meja ? ' &ndash; Meja ' + meja : '') + '</h2>' +
+    Object.keys(cart).map(k => { const l = cart[k], it = all[l.id];
+      return '<div class="row"><div><div class="nm">' + it.name + '</div>' +
+        (it.drink ? '<div class="ds">' + (l.ice ? 'Es: ' + l.ice + ', ' : '') + 'Gula: ' + l.sugar + '</div>' : '') +
+        '<div class="ds">' + rp(it.price) + '</div></div><div class="qty"><button aria-label="Kurangi" data-a="dec" data-key="' + k + '">&minus;</button><b>' + l.qty +
+        '</b><button aria-label="Tambah" data-a="inc" data-key="' + k + '">+</button></div></div>'; }).join("") +
+    '<textarea id="note" rows="2" placeholder="Catatan untuk dapur (misalnya: tanpa susu)">' + note + '</textarea>' +
+    '<div class="tot"><span>Total</span><span>' + rp(t) + '</span></div>' +
+    '<button class="btn" style="width:100%;padding:14px" id="send">Kirim pesanan</button>' +
+    '<button class="ghost" id="close">Tambah menu lagi</button>';
+  $("#sheet").style.display = "flex";
+}
+
+const SB_URL = "https://fckoiomsskazxnvbvcvv.supabase.co";
+const SB_KEY = "sb_publishable_FZ-d1YtZy3EJ15ExHatOFw_JhnCzzOK";
+
+async function send() {
+  if (!meja) { alert("Pilih nomor meja dulu di bagian atas halaman."); $("#sheet").style.display = "none"; return; }
+  const btn = $("#send");
+  btn.disabled = true; btn.textContent = "Mengirim...";
+  const no = "A" + Math.floor(100 + Math.random() * 900);
+  const body = {
+    order_no: no, meja, note: $("#note").value, total: totals().t,
+    items: Object.keys(cart).map(k => { const l = cart[k]; return { id: l.id, name: all[l.id].name, qty: l.qty, es: l.ice || null, gula: all[l.id].drink ? l.sugar : null }; })
+  };
+  try {
+    const r = await fetch(SB_URL + "/rest/v1/orders", {
+      method: "POST",
+      headers: { apikey: SB_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(body)
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+  } catch (err) {
+    btn.disabled = false; btn.textContent = "Kirim pesanan";
+    alert("Pesanan belum terkirim. Periksa koneksi internet lalu coba lagi.");
+    return;
+  }
+  $("#sin").innerHTML = '<div class="ok"><h2>Pesanan diterima</h2><p>Nomor pesanan <b>' + no + '</b> untuk Meja ' + meja +
+    '</p><p class="note">Silakan tunggu di meja, pesanan akan diantar. Pembayaran dilakukan di kasir.</p><button class="btn" id="done">Selesai</button></div>';
+  for (const k in cart) delete cart[k];
+  for (const k in sel) delete sel[k];
+  build(); refresh();
+}
+
+document.addEventListener("change", e => {
+  const s = e.target.closest("select[data-o]");
+  if (s) pick(s.dataset.id)[s.dataset.o] = s.value;
+});
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.a === "add") add(t.dataset.id);
+  else if (t.dataset.a) change(t.dataset.key, t.dataset.a === "inc" ? 1 : -1);
+  else if (t.dataset.go !== undefined) {
+    document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b === t));
+    document.getElementById("c" + t.dataset.go).scrollIntoView({ behavior: "smooth" });
+  }
+  else if (t.id === "open") sheet();
+  else if (t.id === "send") send();
+  else if (t.id === "close" || t.id === "done") $("#sheet").style.display = "none";
+});
+
+head(); build(); refresh();
+</script>
+</body>
+</html>

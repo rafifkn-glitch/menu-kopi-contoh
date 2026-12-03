@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pesanan Masuk</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#eef1ea;--surf:#fbfcf8;--ink:#14201a;--mute:#5d6b62;--acc:#1f5c46;--on:#fff;--line:#d5dbd0;--warn:#a3341f}
+@media(prefers-color-scheme:dark){:root{--bg:#101a15;--surf:#17241d;--ink:#e8efe9;--mute:#9bab9f;--acc:#6fcf9f;--on:#0c1a13;--line:#26382d;--warn:#ff8f78}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2{font-family:Georgia,"Times New Roman",serif;margin:0}
+header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+header h1{flex:1;font-size:24px}
+#st{color:var(--mute);font-size:14px}
+main{padding:0 20px 40px}
+h2{font-size:20px;margin:26px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mj{font-family:Georgia,serif;font-size:20px}
+.mj b{font-size:32px}
+.ds{color:var(--mute);font-size:13px}
+ul{list-style:none;margin:10px 0;padding:0}
+li{padding:6px 0;border-bottom:1px solid var(--line)}
+.nt{background:var(--bg);border-radius:8px;padding:8px;margin:8px 0;font-size:14px}
+.tot{display:flex;justify-content:space-between;font-weight:600;margin:10px 0}
+.unpaid{color:var(--warn)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;background:var(--acc);color:var(--on);border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;flex:1}
+.btn.alt{background:none;color:var(--ink);border:1px solid var(--line);flex:none}
+.btn:disabled{opacity:.5}
+.empty{color:var(--mute);text-align:center;margin-top:60px}
+#login{max-width:340px;margin:12vh auto;padding:0 20px}
+#login h1{margin-bottom:16px}
+input{width:100%;font:inherit;padding:11px;margin-bottom:10px;border-radius:10px;border:1px solid var(--line);background:var(--surf);color:var(--ink)}
+#err{color:var(--warn);min-height:22px;font-size:14px}
+</style>
+</head>
+<body>
+<div id="login">
+  <h1>Masuk Karyawan</h1>
+  <form id="lf">
+    <input id="em" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="pw" type="password" placeholder="Kata sandi" autocomplete="current-password" required>
+    <div id="err"></div>
+    <button class="btn" style="width:100%">Masuk</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header><h1>Pesanan Masuk</h1><span id="st">Memuat...</span><button class="btn alt" id="out">Keluar</button></header>
+  <main id="board"></main>
+</div>
+
+<script>
+const SB_URL = "https://fckoiomsskazxnvbvcvv.supabase.co";
+const SB_KEY = "sb_publishable_FZ-d1YtZy3EJ15ExHatOFw_JhnCzzOK";
+const sb = supabase.createClient(SB_URL, SB_KEY);
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rp = n => "Rp" + Number(n).toLocaleString("id-ID");
+// [status, judul, tombol berikutnya, status berikutnya]
+const STAT = [["baru", "Baru", "Proses", "diproses"], ["diproses", "Sedang diproses", "Siap diantar", "siap_diantar"], ["siap_diantar", "Siap diantar", "Selesai", "selesai"]];
+let orders = {}, ac;
+
+document.addEventListener("click", () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); }, { once: true });
+function beep() {
+  if (!ac) return;
+  try { ac.resume(); const o = ac.createOscillator(); o.frequency.value = 880; o.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.3); } catch (e) {}
+}
+
+function card(o, nextLabel, nextStatus) {
+  const items = (Array.isArray(o.items) ? o.items : []).map(i => {
+    const opt = [i.es ? "Es: " + esc(i.es) : "", i.gula ? "Gula: " + esc(i.gula) : ""].filter(Boolean).join(", ");
+    return "<li><b>" + esc(i.qty) + "x</b> " + esc(i.name) + (opt ? '<div class="ds">' + opt + "</div>" : "") + "</li>";
+  }).join("");
+  const time = new Date(o.created_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  return '<article class="card"><div class="top"><span class="mj">Meja <b>' + esc(o.meja) + '</b></span><span class="ds">#' + esc(o.order_no) + " &middot; " + time + "</span></div>" +
+    "<ul>" + items + "</ul>" +
+    (o.note ? '<div class="nt">Catatan: ' + esc(o.note) + "</div>" : "") +
+    '<div class="tot"><span>' + rp(o.total) + '</span><span class="' + (o.paid ? "" : "unpaid") + '">' + (o.paid ? "Sudah dibayar" : "Bayar di kasir") + "</span></div>" +
+    '<div class="acts"><button class="btn" data-act="st" data-id="' + esc(o.id) + '" data-s="' + nextStatus + '">' + nextLabel + "</button>" +
+    (o.paid ? "" : '<button class="btn alt" data-act="pay" data-id="' + esc(o.id) + '">Tandai dibayar</button>') +
+    (o.status === "baru" ? '<button class="btn alt" data-act="st" data-id="' + esc(o.id) + '" data-s="dibatalkan">Batalkan</button>' : "") +
+    "</div></article>";
+}
+
+function render() {
+  const list = Object.values(orders).filter(o => o.status !== "selesai" && o.status !== "dibatalkan")
+    .sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+  $("#board").innerHTML = list.length
+    ? STAT.map(([k, label, nl, ns]) => {
+        const g = list.filter(o => o.status === k);
+        return g.length ? "<h2>" + label + " (" + g.length + ')</h2><div class="grid">' + g.map(o => card(o, nl, ns)).join("") + "</div>" : "";
+      }).join("")
+    : '<p class="empty">Belum ada pesanan masuk.</p>';
+}
+
+async function load() {
+  const { data, error } = await sb.from("orders").select("*")
+    .in("status", ["baru", "diproses", "siap_diantar"]).order("created_at", { ascending: true }).limit(200);
+  if (error) { $("#st").textContent = "Gagal memuat: " + error.message; return; }
+  orders = {}; data.forEach(o => { orders[o.id] = o; });
+  render();
+}
+
+async function start() {
+  $("#login").hidden = true; $("#app").hidden = false;
+  await load();
+  sb.channel("orders-live").on("postgres_changes", { event: "*", schema: "public", table: "orders" }, p => {
+    if (p.eventType === "DELETE") delete orders[p.old.id];
+    else { if (p.eventType === "INSERT") beep(); orders[p.new.id] = p.new; }
+    render();
+  }).subscribe(s => { $("#st").textContent = s === "SUBSCRIBED" ? "Terhubung (langsung)" : "Menyambung..."; });
+  setInterval(load, 20000);
+}
+
+$("#board").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  b.disabled = true;
+  const patch = b.dataset.act === "pay" ? { paid: true } : { status: b.dataset.s };
+  const { data, error } = await sb.from("orders").update(patch).eq("id", b.dataset.id).select().single();
+  if (error) { alert("Gagal mengubah pesanan: " + error.message); b.disabled = false; return; }
+  orders[data.id] = data; render();
+});
+
+$("#lf").addEventListener("submit", async e => {
+  e.preventDefault();
+  const { error } = await sb.auth.signInWithPassword({ email: $("#em").value.trim(), password: $("#pw").value });
+  if (error) { $("#err").textContent = "Email atau kata sandi salah."; return; }
+  start();
+});
+$("#out").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+(async () => { const { data } = await sb.auth.getSession(); if (data.session) start(); })();
+</script>
+</body>
+</html>
